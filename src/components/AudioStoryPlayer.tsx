@@ -3,6 +3,12 @@ import { Play, Pause, RotateCcw, FastForward, Volume2, VolumeX, Upload, FileText
 import { AudioLine } from '../data/tourData';
 import { ambientSoundscape, formatTime, pickIndonesianVoice } from '../utils/audioEngine';
 
+export interface ExternalTrackAudio {
+  url: string;
+  fileName: string;
+  source: 'local' | 'cloud';
+}
+
 interface AudioStoryPlayerProps {
   trackId: string;
   title: string;
@@ -11,6 +17,7 @@ interface AudioStoryPlayerProps {
   lines: AudioLine[];
   compact?: boolean;
   allowCustomUpload?: boolean;
+  externalAudio?: ExternalTrackAudio | null;
   onComplete?: () => void;
 }
 
@@ -22,6 +29,7 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
   lines,
   compact = false,
   allowCustomUpload = false,
+  externalAudio = null,
   onComplete,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -29,8 +37,8 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
   const [speed, setSpeed] = useState<number>(1);
   const [musicMuted, setMusicMuted] = useState(false);
   const [showTranscript, setShowTranscript] = useState(!compact);
-  const [customAudioUrl, setCustomAudioUrl] = useState<string | null>(null);
-  const [customAudioName, setCustomAudioName] = useState<string | null>(null);
+  const [manualAudioUrl, setManualAudioUrl] = useState<string | null>(null);
+  const [manualAudioName, setManualAudioName] = useState<string | null>(null);
   const [customDuration, setCustomDuration] = useState<number | null>(null);
 
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -38,18 +46,22 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
   const lastSpokenLineRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const customAudioUrl = manualAudioUrl ?? externalAudio?.url ?? null;
+  const customAudioName = manualAudioName ?? externalAudio?.fileName ?? null;
   const effectiveDuration = customDuration ?? durationSec;
 
   const activeLine =
     lines.find((line) => currentTime >= line.startSec && currentTime < line.endSec) ??
     lines[lines.length - 1];
 
-  // Reset player cleanly when switching tracks
   useEffect(() => {
     stopAllPlayback();
     setCurrentTime(0);
-    setCustomAudioUrl(null);
-    setCustomAudioName(null);
+    setManualAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setManualAudioName(null);
     setCustomDuration(null);
     lastSpokenLineRef.current = null;
     return () => {
@@ -57,6 +69,15 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId]);
+
+  useEffect(() => {
+    if (!manualAudioUrl) {
+      stopAllPlayback();
+      setCurrentTime(0);
+      setCustomDuration(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalAudio?.url]);
 
   const stopSpeech = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -91,7 +112,6 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
     window.speechSynthesis.speak(utterance);
   };
 
-  // Drive simulated/TTS timeline when playing built-in narration
   useEffect(() => {
     if (!isPlaying || customAudioUrl) return;
 
@@ -119,7 +139,6 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, speed, customAudioUrl, durationSec]);
 
-  // Trigger voice narration whenever active line changes while playing
   useEffect(() => {
     if (!isPlaying || customAudioUrl || !activeLine) return;
     if (lastSpokenLineRef.current !== activeLine.id) {
@@ -186,15 +205,19 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
     if (!file) return;
     stopAllPlayback();
     const url = URL.createObjectURL(file);
-    setCustomAudioUrl(url);
-    setCustomAudioName(file.name);
+    setManualAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return url;
+    });
+    setManualAudioName(file.name);
     setCurrentTime(0);
   };
 
-  const progressPercent = effectiveDuration > 0 ? Math.min(100, (currentTime / effectiveDuration) * 100) : 0;
+  const progressPercent =
+    effectiveDuration > 0 ? Math.min(100, (currentTime / effectiveDuration) * 100) : 0;
 
   return (
-    <div className="border border-[#E5E2DA] bg-white">
+    <div className="space-y-6">
       {customAudioUrl && (
         <audio
           ref={htmlAudioRef}
@@ -208,66 +231,77 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
         />
       )}
 
-      {/* Player Header */}
-      <div className="px-5 py-4 border-b border-[#ECEAE4] flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-[#57534E]">
-            Audio Narasi {customAudioName ? `· Berkas: ${customAudioName}` : '· Suara Narasi + Musik Latar Pesisir'}
-          </p>
-          <h3 className="text-lg font-medium text-[#1A1918] mt-0.5 leading-snug">{title}</h3>
-          {subtitle && <p className="text-sm text-[#57534E] mt-0.5">{subtitle}</p>}
-        </div>
+      {/* Signature Bold Element: Mega Mendung Cobalt Audio Stage */}
+      <div className="rounded-2xl bg-[#0E3A7E] text-white p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <h3 className="text-xl sm:text-2xl font-semibold text-white leading-snug">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="text-sm text-[#BFDBFE]">
+                {customAudioName ? `Berkas audio: ${customAudioName}` : subtitle}
+              </p>
+            )}
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {!customAudioUrl && (
-            <button
-              type="button"
-              onClick={() => setMusicMuted((m) => !m)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#57534E] hover:text-[#1A1918] border border-[#E5E2DA] bg-[#FAF9F6] transition-colors min-h-[40px] whitespace-nowrap"
-              title={musicMuted ? 'Nyalakan musik latar' : 'Matikan musik latar'}
-            >
-              {musicMuted ? <VolumeX className="w-3.5 h-3.5" aria-hidden="true" /> : <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />}
-              <span>{musicMuted ? 'Musik Mati' : 'Musik Latar'}</span>
-            </button>
-          )}
-
-          {allowCustomUpload && (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
+          <div className="flex items-center gap-2 shrink-0">
+            {!customAudioUrl && (
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#57534E] hover:text-[#1A1918] border border-[#E5E2DA] bg-[#FAF9F6] transition-colors min-h-[40px] whitespace-nowrap"
-                title="Muat rekaman audio MP3/WAV hasil rekaman tim untuk uji lapangan"
+                onClick={() => setMusicMuted((m) => !m)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-white bg-white/12 hover:bg-white/20 transition-colors min-h-[40px] whitespace-nowrap"
+                title={musicMuted ? 'Nyalakan musik latar' : 'Matikan musik latar'}
               >
-                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Muat MP3</span>
+                {musicMuted ? (
+                  <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{musicMuted ? 'Musik mati' : 'Musik latar'}</span>
               </button>
-            </>
-          )}
-        </div>
-      </div>
+            )}
 
-      {/* Main Controls + Progress Scrubber */}
-      <div className="px-5 py-5">
-        <div className="flex items-center gap-3 sm:gap-4">
+            {allowCustomUpload && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-white bg-white/12 hover:bg-white/20 transition-colors min-h-[40px] whitespace-nowrap"
+                  title="Muat rekaman MP3 atau WAV lokal untuk uji lapangan"
+                >
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Muat MP3</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Tactile Play Control & Progress Rail */}
+        <div className="mt-6 flex items-center gap-4">
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="w-12 h-12 bg-[#1D3E6E] hover:bg-[#163056] text-white flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3E6E]"
+            className="w-14 h-14 rounded-full bg-white hover:bg-[#F1F5F9] text-[#0E3A7E] flex items-center justify-center shrink-0 transition-transform active:scale-95"
             aria-label={isPlaying ? 'Jeda audio' : 'Putar audio'}
           >
-            {isPlaying ? <Pause className="w-5 h-5" aria-hidden="true" /> : <Play className="w-5 h-5 ml-0.5" aria-hidden="true" />}
+            {isPlaying ? (
+              <Pause className="w-6 h-6" aria-hidden="true" />
+            ) : (
+              <Play className="w-6 h-6 ml-0.5" aria-hidden="true" />
+            )}
           </button>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-xs font-mono tabular-nums text-[#57534E] mb-2">
+            <div className="flex items-center justify-between text-xs font-medium tabular-nums text-[#DBEAFE] mb-2">
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(effectiveDuration)}</span>
             </div>
@@ -279,37 +313,48 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
               value={currentTime}
               onChange={(e) => handleSeek(Number(e.target.value))}
               aria-label="Garis waktu pemutar audio"
-              className="w-full h-2 accent-[#1D3E6E] cursor-pointer bg-[#E7E5E0]"
+              className="w-full h-2 rounded-full accent-white cursor-pointer bg-white/20"
               style={{
-                background: `linear-gradient(to right, #1D3E6E ${progressPercent}%, #E7E5E0 ${progressPercent}%)`,
+                background: `linear-gradient(to right, #FFFFFF ${progressPercent}%, rgba(255,255,255,0.22) ${progressPercent}%)`,
               }}
             />
           </div>
         </div>
 
+        {/* Live Spoken Story Caption inside the Cobalt Stage */}
+        {activeLine && (
+          <div className="mt-6 pt-5 border-t border-white/15 space-y-1.5">
+            <p className="text-xs font-medium text-[#BFDBFE]">{activeLine.speaker}</p>
+            <p className="story-prose text-[15px] sm:text-base text-white/95 max-w-[66ch]">
+              {activeLine.text}
+            </p>
+          </div>
+        )}
+
         {/* Secondary Transport Row */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#F0EEE8]">
+        <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleSkip(-15)}
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-[#57534E] hover:text-[#1A1918] border border-[#E5E2DA] min-h-[40px] whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/18 transition-colors min-h-[40px] whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>-15 dtk</span>
+              <span>Mundur 15 dtk</span>
             </button>
             <button
               type="button"
               onClick={() => handleSkip(15)}
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-[#57534E] hover:text-[#1A1918] border border-[#E5E2DA] min-h-[40px] whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/18 transition-colors min-h-[40px] whitespace-nowrap"
             >
               <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>+15 dtk</span>
+              <span>Maju 15 dtk</span>
             </button>
             <button
               type="button"
               onClick={handleCycleSpeed}
-              className="px-3 py-2 text-xs font-mono tabular-nums font-medium text-[#57534E] hover:text-[#1A1918] border border-[#E5E2DA] min-h-[40px] whitespace-nowrap"
+              className="px-3 py-2 rounded-lg text-xs tabular-nums font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/18 transition-colors min-h-[40px] whitespace-nowrap"
+              aria-label="Ubah kecepatan bicara"
             >
               {speed}x
             </button>
@@ -318,32 +363,23 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
           <button
             type="button"
             onClick={() => setShowTranscript((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#1D3E6E] hover:underline min-h-[40px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-white hover:bg-white/15 transition-colors min-h-[40px] whitespace-nowrap"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{showTranscript ? 'Sembunyikan Naskah' : 'Baca Naskah Cerita'}</span>
+            <span>{showTranscript ? 'Tutup naskah' : 'Baca naskah lengkap'}</span>
           </button>
         </div>
-
-        {/* Live Subtitle Strip */}
-        {activeLine && (
-          <div className="mt-4 p-4 bg-[#F8F7F4] border border-[#ECEAE4]">
-            <p className="text-xs font-medium text-[#1D3E6E] mb-1">
-              {activeLine.speaker} · {formatTime(activeLine.startSec)}
-            </p>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-[#1A1918]">{activeLine.text}</p>
-          </div>
-        )}
       </div>
 
-      {/* Full Synchronized Story Transcript */}
+      {/* Airy Unboxed Story Transcript (Lora serif for effortless reading) */}
       {showTranscript && (
-        <div className="px-5 pb-6 pt-4 border-t border-[#ECEAE4] bg-[#FCFBF9]">
-          <p className="text-xs text-[#57534E] mb-4">
-            Naskah Cerita Lengkap · Ketuk paragraf mana saja untuk melompat ke bagian audio tersebut
-          </p>
-          <div className="space-y-4 max-w-prose">
-            {lines.map((line, index) => {
+        <div className="pt-2 space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h4 className="text-base font-semibold text-[#101828]">Naskah cerita</h4>
+            <p className="text-xs text-[#475569]">Ketuk paragraf untuk melompat ke bagian audio</p>
+          </div>
+          <div className="space-y-3 max-w-[68ch]">
+            {lines.map((line) => {
               const isCurrent = activeLine?.id === line.id;
               return (
                 <button
@@ -355,25 +391,19 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
                       setIsPlaying(true);
                     }
                   }}
-                  className={`block w-full text-left p-3 transition-colors border ${
+                  className={`block w-full text-left p-4 rounded-xl transition-colors ${
                     isCurrent
-                      ? 'bg-[#1D3E6E]/[0.05] border-[#1D3E6E]/35'
-                      : 'bg-transparent border-transparent hover:bg-[#F3F1EC]'
+                      ? 'bg-[#F1F5F9] ring-1 ring-[#0E3A7E]/30'
+                      : 'hover:bg-[#F8FAFC]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-medium text-[#57534E]">{line.speaker}</span>
-                    <span className="text-xs font-mono tabular-nums text-[#78716C]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-semibold text-[#0E3A7E]">{line.speaker}</span>
+                    <span className="text-xs tabular-nums text-[#64748B]">
                       {formatTime(line.startSec)}
                     </span>
                   </div>
-                  <p
-                    className={`text-[15px] leading-relaxed text-[#1A1918] ${
-                      index === 0 && !compact ? 'drop-cap' : ''
-                    }`}
-                  >
-                    {line.text}
-                  </p>
+                  <p className="story-prose text-[15px] text-[#101828]">{line.text}</p>
                 </button>
               );
             })}

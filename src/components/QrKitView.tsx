@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Printer, Copy, Check, QrCode, ArrowRight } from 'lucide-react';
+import { Printer, Copy, Check, QrCode } from 'lucide-react';
 import { TourStop } from '../data/tourData';
 import { generateQrMatrix } from '../utils/qrGenerator';
 
@@ -33,7 +33,7 @@ const QrSvg: React.FC<QrSvgProps> = ({ value, size = 180 }) => {
               y={r + quietZone}
               width={1}
               height={1}
-              fill="#1A1918"
+              fill="#101828"
             />
           ) : null
         )
@@ -61,101 +61,86 @@ export const QrKitView: React.FC<QrKitViewProps> = ({ stops, onSimulateScan }) =
     const url = getStopUrl(stopId);
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedId(stopId);
-      window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
       // Fallback if clipboard API blocked in iframe
-      setCopiedId(stopId);
-      window.setTimeout(() => setCopiedId(null), 1800);
     }
+    setCopiedId(stopId);
+    window.setTimeout(() => setCopiedId(null), 1800);
   };
 
   return (
     <section className="space-y-8">
-      {/* Header Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E2DA] no-print">
-        <div className="max-w-2xl">
-          <p className="text-xs font-mono text-[#57534E] tracking-wide">
-            Kit Uji Coba Lapangan · 5 Plakat QR Siap Cetak
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-medium text-[#1A1918] mt-1">
-            Kode QR Tiap Titik Bersejarah
-          </h2>
-          <p className="text-sm sm:text-[15px] text-[#57534E] mt-2 leading-relaxed">
-            Setiap kode QR di bawah ini dapat dipindai langsung oleh kamera ponsel Android maupun
-            iPhone untuk membuka halaman cerita titik terkait. Cetak untuk uji coba lapangan atau
-            gunakan simulasi pindai saat presentasi.
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0] no-print">
+        <div className="max-w-[60ch]">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-[#101828]">
+            Lima plakat QR siap cetak
+          </h1>
+          <p className="text-base text-[#475569] mt-2 leading-relaxed">
+            Pindai langsung dengan kamera ponsel Android maupun iPhone untuk membuka halaman cerita
+            tiap titik. Cetak untuk uji coba lapangan atau coba simulasi pindai saat presentasi.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1D3E6E] hover:bg-[#163056] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0E3A7E] hover:bg-[#0A2C61] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
         >
           <Printer className="w-4 h-4" aria-hidden="true" />
-          <span>Cetak Semua Plakat QR</span>
+          <span>Cetak 5 plakat QR</span>
         </button>
       </div>
 
-      {/* Printable Grid of 5 QR Placards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {stops.map((stop) => {
           const url = getStopUrl(stop.id);
           return (
             <article
               key={stop.id}
-              className="border border-[#E5E2DA] bg-white p-6 flex flex-col justify-between print-break-avoid"
+              className="rounded-2xl border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between print-break-avoid"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-[#57534E] pb-3 border-b border-[#ECEAE4]">
-                  <span className="font-mono font-medium text-[#1D3E6E]">TITIK 0{stop.id}</span>
-                  <span className="font-mono">{stop.accessionId}</span>
-                </div>
-
-                <h3 className="text-lg font-medium text-[#1A1918] mt-3 leading-snug">
+                <p className="text-sm font-semibold text-[#0E3A7E]">Titik {stop.id}</p>
+                <h2 className="text-lg font-semibold text-[#101828] mt-1 leading-snug">
                   {stop.siteName}
-                </h3>
-                <p className="text-xs text-[#57534E] mt-1">{stop.chapterTitle}</p>
+                </h2>
+                <p className="text-sm text-[#475569] mt-0.5">{stop.chapterTitle}</p>
 
-                {/* Scannable QR Container */}
-                <div className="my-5 p-4 border border-[#E5E2DA] bg-[#FAF9F6] flex flex-col items-center">
-                  <QrSvg value={url} size={172} />
-                  <p className="text-xs text-[#57534E] mt-3 text-center">
-                    Pindai dengan kamera ponsel untuk memutar audio Titik 0{stop.id}
+                <div className="my-5 p-4 rounded-xl bg-[#F1F5F9] flex flex-col items-center">
+                  <div className="p-2 bg-white rounded-lg">
+                    <QrSvg value={url} size={172} />
+                  </div>
+                  <p className="text-xs text-[#475569] mt-3 text-center">
+                    Pindai dengan kamera ponsel untuk memutar cerita Titik {stop.id}
                   </p>
                 </div>
 
-                <p className="text-xs font-mono text-[#78716C] break-all bg-[#F8F7F4] px-3 py-2 border border-[#ECEAE4]">
-                  {url}
-                </p>
+                <p className="text-xs text-[#64748B] break-all">{url}</p>
               </div>
 
-              {/* Actions (hidden when printing) */}
-              <div className="mt-5 pt-4 border-t border-[#ECEAE4] flex items-center gap-2 no-print">
+              <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex items-center gap-2 no-print">
                 <button
                   type="button"
                   onClick={() => onSimulateScan(stop.id)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#1D3E6E] hover:bg-[#163056] text-white text-xs font-medium transition-colors min-h-[44px] whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0E3A7E] hover:bg-[#0A2C61] text-white text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap"
                 >
-                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Simulasi Pindai</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <QrCode className="w-4 h-4" aria-hidden="true" />
+                  <span>Coba pindai</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleCopy(stop.id)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 border border-[#D6D3CB] hover:border-[#1A1918] text-[#1A1918] text-xs font-medium transition-colors min-h-[44px] whitespace-nowrap"
-                  aria-label={`Salin tautan Titik 0${stop.id}`}
+                  onClick={() => void handleCopy(stop.id)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] hover:border-[#0E3A7E] text-[#101828] text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap"
+                  aria-label={`Salin tautan Titik ${stop.id}`}
                 >
                   {copiedId === stop.id ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#264F36]" aria-hidden="true" />
+                      <Check className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
                       <span>Tersalin</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Copy className="w-4 h-4" aria-hidden="true" />
                       <span>Salin</span>
                     </>
                   )}
@@ -166,14 +151,12 @@ export const QrKitView: React.FC<QrKitViewProps> = ({ stops, onSimulateScan }) =
         })}
       </div>
 
-      {/* Field Testing Print Note */}
-      <div className="border border-[#E5E2DA] bg-white p-5 text-sm text-[#57534E] leading-relaxed no-print">
-        <p className="font-medium text-[#1A1918] mb-1">Catatan Uji Coba Lapangan & Izin Situs</p>
+      <div className="rounded-2xl bg-[#F1F5F9] p-6 text-sm text-[#475569] leading-relaxed max-w-[74ch] no-print">
+        <p className="font-semibold text-[#101828] mb-1">Catatan pemasangan plakat lapangan</p>
         <p>
-          Saat mencetak plakat untuk uji coba 10–20 pengunjung, gunakan kertas tahan air atau
-          laminasi ukuran A5, serta pastikan penempatan plakat telah mendapat izin tertulis dari
-          pengelola Keraton Kasepuhan, Vihara Dewi Welas Asih, pengelola kawasan Kota Tua, dan
-          Pasar Kanoman.
+          Untuk uji coba 10 sampai 20 pengunjung, cetak tiap plakat di kertas laminasi ukuran A5 dan
+          pastikan penempatannya sudah disetujui pengelola Keraton Kasepuhan, Vihara Dewi Welas
+          Asih, kawasan Kota Tua, dan Pasar Kanoman.
         </p>
       </div>
     </section>

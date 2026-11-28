@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit admin attribute record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID granted admin access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role attribute value.",
+          "enum": ["admin"],
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin role was assigned."
+        }
+      },
+      "required": ["userId", "role", "updatedAt"]
+    },
+    "StopAudioConfig": {
+      "title": "StopAudioConfig",
+      "description": "Published custom audio URL configuration managed by admins for each tour audio track.",
+      "type": "object",
+      "properties": {
+        "trackId": {
+          "type": "string",
+          "description": "Fixed audio track identifier.",
+          "enum": [
+            "pitch-intro-30s",
+            "stop-1",
+            "stop-2",
+            "stop-3",
+            "stop-4",
+            "stop-5",
+            "epilogue-final"
+          ],
+          "maxLength": 32,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Human-readable label or filename of the uploaded audio.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Public HTTPS audio file URL streamed by visitors.",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.+"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who published this audio.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["trackId", "fileName", "audioUrl", "updatedBy", "updatedAt"]
+    },
+    "TourSession": {
+      "title": "TourSession",
+      "description": "Tracks an authenticated visitor's walking tour progress across the 5 Cirebon heritage stops.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the visitor who owns this session.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "routeId": {
+          "type": "string",
+          "description": "Identifier of the mystery walking route.",
+          "enum": ["cirebon-kota-udang"],
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unlockedStopIds": {
+          "type": "array",
+          "description": "Bounded list (max 5) of stop numbers (1-5) unlocked by code or QR scan."
+        },
+        "solvedStopIds": {
+          "type": "array",
+          "description": "Bounded list (max 5) of stop numbers (1-5) whose mystery code has been solved."
+        },
+        "activeStopId": {
+          "type": "integer",
+          "description": "Currently selected stop number from 1 to 5."
+        },
+        "studentMode": {
+          "type": "boolean",
+          "description": "Whether Mode Pelajar (extra historical facts and exploration prompts) is enabled."
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the tour session. Once completed, updates are locked.",
+          "enum": ["in_progress", "completed"],
+          "maxLength": 20
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the tour session was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest progress update."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp set when all 5 stops are solved."
+        }
+      },
+      "required": [
+        "userId",
+        "routeId",
+        "unlockedStopIds",
+        "solvedStopIds",
+        "activeStopId",
+        "studentMode",
+        "status",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "TrialFeedback": {
+      "title": "TrialFeedback",
+      "description": "MVP validation feedback submitted by a tester after walking the route, capturing duration, satisfaction, and willingness to pay.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tester submitting feedback.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visitorType": {
+          "type": "string",
+          "description": "Visitor segment category.",
+          "enum": [
+            "Pelajar / Mahasiswa",
+            "Wisatawan Domestik",
+            "Warga Lokal Cirebon",
+            "Guru / Komunitas"
+          ],
+          "maxLength": 40
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Total walking duration in minutes (1 to 300)."
+        },
+        "stopsCompleted": {
+          "type": "integer",
+          "description": "Number of stops completed out of 5 (0 to 5)."
+        },
+        "satisfaction": {
+          "type": "integer",
+          "description": "Satisfaction rating from 1 to 5."
+        },
+        "willingnessToPay": {
+          "type": "string",
+          "description": "Selected ticket price tier the tester is willing to pay.",
+          "enum": [
+            "Belum bersedia bayar (gratis saja)",
+            "Di bawah Rp15.000",
+            "Rp15.000 per orang",
+            "Rp20.000 per orang",
+            "Rp25.000 per orang",
+            "Di atas Rp25.000 per orang"
+          ],
+          "maxLength": 50
+        },
+        "confusingPart": {
+          "type": "string",
+          "description": "Optional qualitative notes on confusing clues or route suggestions.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the feedback was submitted (immutable)."
+        }
+      },
+      "required": [
+        "userId",
+        "visitorType",
+        "durationMinutes",
+        "stopsCompleted",
+        "satisfaction",
+        "willingnessToPay",
+        "confusingPart",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin role assignment documents keyed by Firebase Auth UID."
+    },
+    "/stopAudioConfigs/{trackId}": {
+      "schema": { "$ref": "#/entities/StopAudioConfig" },
+      "description": "Admin-managed public audio URLs for the 7 fixed tour audio tracks."
+    },
+    "/tourSessions/{userId}": {
+      "schema": { "$ref": "#/entities/TourSession" },
+      "description": "Per-user walking tour session document keyed by Firebase Auth UID."
+    },
+    "/trialFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/TrialFeedback" },
+      "description": "Immutable MVP field-trial feedback records submitted by verified testers."
+    }
+  }
+}

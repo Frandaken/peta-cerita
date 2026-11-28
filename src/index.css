@@ -1,22 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Lora", Georgia, Cambria, "Times New Roman", serif;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color: #1A1918;
-    background-color: #F8F7F4;
+    color: #101828;
+    background-color: #ffffff;
   }
 
-  h1, h2, h3, .font-editorial {
-    font-family: var(--font-serif);
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
     text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0e3a7e;
+    outline-offset: 2px;
   }
 }
 
@@ -24,15 +35,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.drop-cap::first-letter {
+.story-prose {
   font-family: var(--font-serif);
-  font-size: 3.1rem;
-  line-height: 0.85;
-  float: left;
-  padding-right: 0.65rem;
-  padding-top: 0.25rem;
-  font-weight: 600;
-  color: #1D3E6E;
+  line-height: 1.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 @media print {
@@ -43,7 +60,7 @@
   }
   body {
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #101828 !important;
   }
   .print-break-avoid {
     break-inside: avoid;

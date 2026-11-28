@@ -1,0 +1,350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackId(trackId) {
+      return trackId is string
+        && trackId.size() <= 32
+        && trackId in [
+          'pitch-intro-30s',
+          'stop-1',
+          'stop-2',
+          'stop-3',
+          'stop-4',
+          'stop-5',
+          'epilogue-final'
+        ];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Zero-read token admin check (bootstrapped owner email or Firebase Auth custom claim)
+    function isTokenAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'abiprayatujuh@gmail.com'
+        || ('admin' in request.auth.token && request.auth.token.admin == true)
+        || ('role' in request.auth.token && request.auth.token.role == 'admin')
+      );
+    }
+
+    // Bootstrapped app owner admin check (requires verified email, zero DB reads for list queries)
+    function isBootstrappedAdmin() {
+      return isTokenAdmin();
+    }
+
+    // Database-backed admin attribute lookup (used on single-document get/create/update/delete, never inside allow list)
+    function isAssignedAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isAnyAdmin() {
+      return isBootstrappedAdmin() || isAssignedAdmin();
+    }
+
+    // Validation Blueprint: AdminRole
+    function isValidAdminRole(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'role', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == expectedUid
+        && data.role is string
+        && data.role.size() <= 20
+        && data.role == 'admin'
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StopAudioConfig
+    function isValidStopAudioConfig(data, expectedTrackId) {
+      return data.keys().hasAll(['trackId', 'fileName', 'audioUrl', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['trackId', 'fileName', 'audioUrl', 'updatedBy', 'updatedAt'])
+        && isValidTrackId(data.trackId)
+        && data.trackId == expectedTrackId
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 160
+        && data.audioUrl is string
+        && data.audioUrl.size() >= 10
+        && data.audioUrl.size() <= 1000
+        && data.audioUrl.matches('^https://.+')
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TourSession
+    function isValidTourSession(data, expectedUserId) {
+      return data.keys().hasAll([
+          'userId',
+          'routeId',
+          'unlockedStopIds',
+          'solvedStopIds',
+          'activeStopId',
+          'studentMode',
+          'status',
+          'startedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'routeId',
+          'unlockedStopIds',
+          'solvedStopIds',
+          'activeStopId',
+          'studentMode',
+          'status',
+          'startedAt',
+          'updatedAt',
+          'completedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == expectedUserId
+        && data.routeId is string
+        && data.routeId.size() <= 64
+        && data.routeId == 'cirebon-kota-udang'
+        && data.unlockedStopIds is list
+        && data.unlockedStopIds.size() >= 1
+        && data.unlockedStopIds.size() <= 5
+        && data.unlockedStopIds[0] is int
+        && data.unlockedStopIds.hasOnly([1, 2, 3, 4, 5])
+        && data.solvedStopIds is list
+        && data.solvedStopIds.size() <= 5
+        && (data.solvedStopIds.size() == 0 || data.solvedStopIds[0] is int)
+        && data.solvedStopIds.hasOnly([1, 2, 3, 4, 5])
+        && data.activeStopId is int
+        && data.activeStopId >= 1
+        && data.activeStopId <= 5
+        && data.studentMode is bool
+        && data.status is string
+        && data.status.size() <= 20
+        && data.status in ['in_progress', 'completed']
+        && data.startedAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          (data.status == 'in_progress' && !('completedAt' in data))
+          || (
+            data.status == 'completed'
+            && 'completedAt' in data
+            && data.completedAt is timestamp
+            && data.solvedStopIds.size() == 5
+          )
+        );
+    }
+
+    // Validation Blueprint: TrialFeedback
+    function isValidTrialFeedback(data) {
+      return data.keys().hasAll([
+          'userId',
+          'visitorType',
+          'durationMinutes',
+          'stopsCompleted',
+          'satisfaction',
+          'willingnessToPay',
+          'confusingPart',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'visitorType',
+          'durationMinutes',
+          'stopsCompleted',
+          'satisfaction',
+          'willingnessToPay',
+          'confusingPart',
+          'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.visitorType is string
+        && data.visitorType.size() <= 40
+        && data.visitorType in [
+          'Pelajar / Mahasiswa',
+          'Wisatawan Domestik',
+          'Warga Lokal Cirebon',
+          'Guru / Komunitas'
+        ]
+        && data.durationMinutes is int
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 300
+        && data.stopsCompleted is int
+        && data.stopsCompleted >= 0
+        && data.stopsCompleted <= 5
+        && data.satisfaction is int
+        && data.satisfaction >= 1
+        && data.satisfaction <= 5
+        && data.willingnessToPay is string
+        && data.willingnessToPay.size() <= 50
+        && data.willingnessToPay in [
+          'Belum bersedia bayar (gratis saja)',
+          'Di bawah Rp15.000',
+          'Rp15.000 per orang',
+          'Rp20.000 per orang',
+          'Rp25.000 per orang',
+          'Di atas Rp25.000 per orang'
+        ]
+        && data.confusingPart is string
+        && data.confusingPart.size() >= 1
+        && data.confusingPart.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: admins/{adminUid}
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isBootstrappedAdmin());
+
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(incoming(), adminUid)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(incoming(), adminUid)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt']);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // Collection: stopAudioConfigs/{trackId}
+    match /stopAudioConfigs/{trackId} {
+      // Visitors fetch the 7 known fixed track IDs directly via get (no list needed, no PII stored)
+      allow get: if isValidTrackId(trackId);
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidTrackId(trackId)
+        && isValidStopAudioConfig(incoming(), trackId)
+        && incoming().updatedAt == request.time
+        && isAnyAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidTrackId(trackId)
+        && isValidStopAudioConfig(incoming(), trackId)
+        && incoming().trackId == existing().trackId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'audioUrl', 'updatedBy', 'updatedAt'])
+        && isAnyAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidTrackId(trackId)
+        && isAnyAdmin();
+    }
+
+    // Collection: tourSessions/{userId}
+    match /tourSessions/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAnyAdmin());
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidTourSession(incoming(), userId)
+        && incoming().startedAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().status == 'in_progress'
+          || (incoming().status == 'completed' && incoming().completedAt == request.time)
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidTourSession(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().routeId == existing().routeId
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && (
+          isAnyAdmin()
+          || (
+            request.auth.uid == userId
+            && existing().status != 'completed'
+            && (
+              (
+                incoming().status == 'in_progress'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'unlockedStopIds',
+                  'solvedStopIds',
+                  'activeStopId',
+                  'studentMode',
+                  'updatedAt'
+                ])
+              )
+              || (
+                incoming().status == 'completed'
+                && incoming().completedAt == request.time
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'unlockedStopIds',
+                  'solvedStopIds',
+                  'activeStopId',
+                  'studentMode',
+                  'status',
+                  'completedAt',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAnyAdmin());
+    }
+
+    // Collection: trialFeedback/{feedbackId}
+    match /trialFeedback/{feedbackId} {
+      allow get: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && (existing().userId == request.auth.uid || isAnyAdmin());
+
+      allow list: if isVerifiedUser()
+        && (existing().userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && isValidTrialFeedback(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && (existing().userId == request.auth.uid || isAnyAdmin());
+    }
+  }
+}
