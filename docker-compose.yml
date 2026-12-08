@@ -1,9 +1,9 @@
 services:
-  peta-cerita:
-    image: ghcr.io/frandaken/peta-cerita:latest
-    container_name: peta-cerita
+  frontend:
+    image: ghcr.io/frandaken/peta-cerita-frontend:latest
+    container_name: peta-cerita-frontend
     ports:
-      - "80:80"
+      - "8030:80"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
@@ -11,10 +11,10 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
     networks:
       - app-network
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
 
 networks:
   app-network:

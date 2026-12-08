@@ -4,6 +4,7 @@
 .github
 .env
 .env*
+!.env.example
 npm-debug.log
 *.log
 .DS_Store
@@ -11,4 +12,3 @@ public/assets/aistudio
 security_spec.md
 firestore.rules.test.ts
 docker-compose*.yml
-Dockerfile
