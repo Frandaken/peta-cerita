@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -11,6 +12,13 @@
     scroll-behavior: smooth;
     color: #101828;
     background-color: #ffffff;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color: #f1f5f9;
+    background-color: #0b1220;
+    color-scheme: dark;
   }
 
   h1,
@@ -29,6 +37,202 @@
     outline: 2px solid #0e3a7e;
     outline-offset: 2px;
   }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark input:focus-visible,
+  html.dark select:focus-visible,
+  html.dark textarea:focus-visible {
+    outline-color: #60a5fa;
+  }
+}
+
+/* Nocturnal Cirebon dark theme token adaptation across sunlit components */
+html.dark .bg-white {
+  background-color: #111b2e;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(11, 18, 32, 0.94);
+}
+
+html.dark .bg-\[\#F1F5F9\] {
+  background-color: #17243a;
+}
+
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #131e33;
+}
+
+html.dark .bg-\[\#E2E8F0\] {
+  background-color: #243450;
+}
+
+html.dark .bg-\[\#EFF6FF\] {
+  background-color: rgba(59, 130, 246, 0.16);
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(185, 28, 28, 0.18);
+}
+
+html.dark .bg-\[\#0E3A7E\]\/8,
+html.dark .bg-\[\#0E3A7E\]\/10 {
+  background-color: rgba(96, 165, 250, 0.16);
+}
+
+html.dark .hover\:bg-\[\#F8FAFC\]:hover {
+  background-color: #1a2942;
+}
+
+html.dark .hover\:bg-\[\#F1F5F9\]:hover {
+  background-color: #1e304d;
+}
+
+html.dark .hover\:bg-\[\#E2E8F0\]:hover {
+  background-color: #263a5c;
+}
+
+html.dark .hover\:bg-\[\#DBEAFE\]:hover {
+  background-color: rgba(59, 130, 246, 0.25);
+}
+
+html.dark .hover\:bg-\[\#FEF2F2\]:hover {
+  background-color: rgba(185, 28, 28, 0.24);
+}
+
+html.dark .text-\[\#101828\] {
+  color: #f1f5f9;
+}
+
+html.dark .text-\[\#475569\] {
+  color: #cbd5e1;
+}
+
+html.dark .text-\[\#64748B\] {
+  color: #94a3b8;
+}
+
+html.dark .text-\[\#0E3A7E\] {
+  color: #7cb4ff;
+}
+
+html.dark .text-\[\#1D4ED8\] {
+  color: #93c5fd;
+}
+
+html.dark .text-\[\#15803D\] {
+  color: #4ade80;
+}
+
+html.dark .text-\[\#B43E28\] {
+  color: #f87171;
+}
+
+html.dark .text-\[\#991B1B\] {
+  color: #fca5a5;
+}
+
+html.dark .hover\:text-\[\#101828\]:hover {
+  color: #ffffff;
+}
+
+html.dark .hover\:text-\[\#0E3A7E\]:hover {
+  color: #93c5fd;
+}
+
+html.dark .group:hover .group-hover\:text-\[\#0E3A7E\] {
+  color: #93c5fd;
+}
+
+html.dark .border-\[\#E2E8F0\] {
+  border-color: #243450;
+}
+
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #33486b;
+}
+
+html.dark .border-\[\#0E3A7E\] {
+  border-color: #60a5fa;
+}
+
+html.dark .hover\:border-\[\#0E3A7E\]:hover {
+  border-color: #60a5fa;
+}
+
+html.dark .hover\:border-\[\#101828\]:hover {
+  border-color: #94a3b8;
+}
+
+html.dark .divide-\[\#E2E8F0\] > :not(:last-child) {
+  border-color: #243450;
+}
+
+html.dark .ring-\[\#0E3A7E\]\/30 {
+  --tw-ring-color: rgba(96, 165, 250, 0.45);
+}
+
+html.dark .placeholder\:text-\[\#64748B\]::placeholder {
+  color: #94a3b8;
+}
+
+/* Keep Cobalt Stage bold and high-contrast in dark mode */
+html.dark .cobalt-stage {
+  background-color: #0e3a7e;
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.22);
+}
+
+html.dark .cobalt-stage .bg-white {
+  background-color: #ffffff;
+}
+
+html.dark .cobalt-stage .hover\:bg-\[\#F1F5F9\]:hover {
+  background-color: #e2e8f0;
+}
+
+html.dark .cobalt-stage .text-\[\#0E3A7E\] {
+  color: #0e3a7e;
+}
+
+/* Keep QR code quiet zones crisp pure white so cameras always scan reliably */
+html.dark .qr-surface,
+html.dark .qr-surface .bg-white {
+  background-color: #ffffff;
+}
+
+/* Comfortable nocturnal OpenStreetMap styling while keeping markers vivid */
+html.dark .leaflet-container {
+  background: #0f172a;
+}
+
+html.dark .leaflet-tile-pane {
+  filter: brightness(0.75) invert(1) contrast(0.92) hue-rotate(200deg) saturate(0.45);
+}
+
+html.dark .leaflet-control-attribution {
+  background: rgba(17, 27, 46, 0.88) !important;
+  color: #94a3b8 !important;
+}
+
+html.dark .leaflet-control-attribution a {
+  color: #7cb4ff !important;
+}
+
+html.dark .leaflet-bar a {
+  background-color: #111b2e !important;
+  color: #f1f5f9 !important;
+  border-color: #243450 !important;
+}
+
+html.dark .leaflet-bar a:hover {
+  background-color: #17243a !important;
+}
+
+html.dark .leaflet-tooltip {
+  background-color: #111b2e;
+  border-color: #33486b;
+  color: #f1f5f9;
 }
 
 .tabular-nums {
@@ -58,8 +262,20 @@
   .no-print {
     display: none !important;
   }
+  html,
+  html.dark,
   body {
     background: #ffffff !important;
+    color: #101828 !important;
+  }
+  html.dark .bg-white,
+  html.dark .bg-\[\#F1F5F9\],
+  html.dark .bg-\[\#F8FAFC\] {
+    background-color: #ffffff !important;
+  }
+  html.dark .text-\[\#101828\],
+  html.dark .text-\[\#475569\],
+  html.dark .text-\[\#64748B\] {
     color: #101828 !important;
   }
   .print-break-avoid {

@@ -6,15 +6,97 @@
     <title>Peta Cerita — Tur Audio Misteri Cirebon</title>
     <meta
       name="description"
-      content="Tur audio misteri berbasis QR untuk menelusuri 5 titik bersejarah lintas budaya di Cirebon secara interaktif."
+      content="Pindai QR dan jelajahi 5 situs bersejarah lintas budaya Cirebon lewat tur audio misteri interaktif Peta Cerita dari Keraton hingga Pelabuhan."
     />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0E3A7E" />
+    <link rel="canonical" href="https://petacerita.id/" />
+
+    <!-- Favicon & App Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- OpenGraph Metadata -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Peta Cerita" />
+    <meta property="og:url" content="https://petacerita.id/" />
     <meta property="og:title" content="Peta Cerita — Tur Audio Misteri Cirebon" />
     <meta
       property="og:description"
-      content="Tur audio misteri berbasis QR untuk menelusuri 5 titik bersejarah lintas budaya di Cirebon secara interaktif."
+      content="Pindai QR dan jelajahi 5 situs bersejarah lintas budaya Cirebon lewat tur audio misteri interaktif Peta Cerita dari Keraton hingga Pelabuhan."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Peta Cerita — Tur audio misteri berbasis QR melintasi 5 situs bersejarah Cirebon"
+    />
+
+    <!-- Twitter / X Social Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Peta Cerita — Tur Audio Misteri Cirebon" />
+    <meta
+      name="twitter:description"
+      content="Pindai QR dan jelajahi 5 situs bersejarah lintas budaya Cirebon lewat tur audio misteri interaktif Peta Cerita dari Keraton hingga Pelabuhan."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Peta Cerita — Tur audio misteri berbasis QR melintasi 5 situs bersejarah Cirebon"
+    />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Peta Cerita",
+        "alternateName": "Peta Cerita Cirebon",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "All",
+        "inLanguage": "id",
+        "description": "Tur audio misteri berbasis QR untuk menelusuri 5 situs bersejarah lintas budaya di Cirebon secara interaktif dari Keraton Kasepuhan hingga Pelabuhan Lama.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        }
+      }
+    </script>
+
+    <!-- Pre-paint Theme & Dynamic Canonical/OG URL Bootstrap -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('peta_cerita_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            var themeMeta = document.querySelector('meta[name="theme-color"]');
+            if (themeMeta) themeMeta.setAttribute('content', '#0B1220');
+          }
+        } catch (e) {}
+
+        try {
+          var origin = window.location.origin;
+          var canonicalUrl = origin + window.location.pathname;
+          var ogImgUrl = origin + '/og-image.png';
+          var canonical = document.querySelector('link[rel="canonical"]');
+          if (canonical) canonical.setAttribute('href', canonicalUrl);
+          var ogUrl = document.querySelector('meta[property="og:url"]');
+          if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+          var ogImg = document.querySelector('meta[property="og:image"]');
+          if (ogImg) ogImg.setAttribute('content', ogImgUrl);
+          var twImg = document.querySelector('meta[name="twitter:image"]');
+          if (twImg) twImg.setAttribute('content', ogImgUrl);
+        } catch (e) {}
+      })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,7 +104,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-white text-[#101828] antialiased selection:bg-[#0E3A7E]/15 selection:text-[#0E3A7E]">
+  <body class="bg-white dark:bg-[#0B1220] text-[#101828] dark:text-[#F1F5F9] antialiased selection:bg-[#0E3A7E]/15 selection:text-[#0E3A7E] dark:selection:bg-[#60A5FA]/25 dark:selection:text-[#BFDBFE]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

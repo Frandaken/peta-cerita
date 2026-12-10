@@ -232,7 +232,7 @@ export const AudioStoryPlayer: React.FC<AudioStoryPlayerProps> = ({
       )}
 
       {/* Signature Bold Element: Mega Mendung Cobalt Audio Stage */}
-      <div className="rounded-2xl bg-[#0E3A7E] text-white p-6 sm:p-7">
+      <div className="cobalt-stage rounded-2xl bg-[#0E3A7E] text-white p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <h3 className="text-xl sm:text-2xl font-semibold text-white leading-snug">

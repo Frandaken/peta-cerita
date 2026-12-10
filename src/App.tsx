@@ -4,20 +4,23 @@ import {
   ShieldCheck,
   Headphones,
   BookOpen,
-  QrCode,
   Check,
   LogIn,
   LogOut,
   Cloud,
   Lock,
+  User as UserIcon,
+  ChevronDown,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { PITCH_INTRO_AUDIO, ROUTE_SUMMARY, TOUR_STOPS } from './data/tourData';
 import { AudioStoryPlayer, ExternalTrackAudio } from './components/AudioStoryPlayer';
 import { HeritageRouteMap } from './components/HeritageRouteMap';
 import { StopDetailPanel } from './components/StopDetailPanel';
 import { FeedbackEntry, MysteryNotebookView } from './components/MysteryNotebookView';
-import { QrKitView } from './components/QrKitView';
-import { AdminPanelView, LocalAudioMeta } from './components/AdminPanelView';
+import { AdminPanelView, AdminSection, LocalAudioMeta } from './components/AdminPanelView';
+import { ProfilePanelView } from './components/ProfilePanelView';
 import { useFirebase } from './contexts/FirebaseContext';
 import {
   createTourSession,
@@ -39,7 +42,7 @@ import {
   saveLocalAudio,
 } from './utils/localAudioStore';
 
-type ActiveTab = 'beranda' | 'rute' | 'catatan' | 'qr' | 'admin';
+type ActiveTab = 'beranda' | 'rute' | 'catatan' | 'profil' | 'admin';
 
 interface StoredTourState {
   unlockedStopIds: number[];
@@ -52,6 +55,21 @@ interface StoredTourState {
 
 const STORAGE_KEY = 'peta_cerita_cirebon_mvp_v1';
 const FEEDBACK_KEY = 'peta_cerita_cirebon_feedback_v1';
+const THEME_KEY = 'peta_cerita_theme';
+
+type ThemeMode = 'light' | 'dark';
+
+function loadInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'light';
+}
 
 function loadInitialState(): StoredTourState {
   try {
@@ -135,7 +153,11 @@ export default function App() {
     return saved;
   });
 
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialQrStop !== null ? 'rute' : 'beranda');
+  const [adminInitialSection, setAdminInitialSection] = useState<AdminSection>('audio');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [headerAvatarFailed, setHeaderAvatarFailed] = useState(false);
   const [arrivedViaQrStopId, setArrivedViaQrStopId] = useState<number | null>(initialQrStop);
   const [localFeedbackEntries, setLocalFeedbackEntries] =
     useState<FeedbackEntry[]>(loadFeedbackEntries);
@@ -149,9 +171,55 @@ export default function App() {
     Partial<Record<TrackId, StopAudioConfig>>
   >({});
 
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const localAudioUrlsRef = useRef<string[]>([]);
   const remoteLoadedRef = useRef(false);
   const isVerifiedSignedIn = Boolean(authReady && user && user.emailVerified);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#0B1220' : '#0E3A7E');
+    }
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  useEffect(() => {
+    setHeaderAvatarFailed(false);
+    if (!isVerifiedSignedIn) {
+      setProfileMenuOpen(false);
+    }
+  }, [user?.uid, isVerifiedSignedIn]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   const refreshLocalAudios = useCallback(async () => {
     try {
@@ -446,11 +514,38 @@ export default function App() {
     { id: 'beranda', label: 'Beranda' },
     { id: 'rute', label: 'Peta Rute' },
     { id: 'catatan', label: 'Catatan Misteri' },
-    { id: 'qr', label: 'Kit QR' },
   ];
 
+  const handleOpenProfile = () => {
+    setProfileMenuOpen(false);
+    setActiveTab('profil');
+    updateUrlParam(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAdminPanel = (section: AdminSection = 'audio') => {
+    setProfileMenuOpen(false);
+    setAdminInitialSection(section);
+    setActiveTab('admin');
+    updateUrlParam(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSignOut = async () => {
+    setProfileMenuOpen(false);
+    await signOutUser();
+    if (activeTab === 'profil' || activeTab === 'admin') {
+      setActiveTab('beranda');
+      updateUrlParam(null);
+    }
+  };
+
+  const userFirstName =
+    user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'Akun';
+  const userInitial = (userFirstName[0] || 'A').toUpperCase();
+
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#101828]">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#101828]">
       {/* Sunlit Top Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-6">
@@ -488,42 +583,153 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('admin');
-                updateUrlParam(null);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
-                isAdmin
-                  ? `bg-[#1D4ED8] hover:bg-[#1E40AF] text-white ${
-                      activeTab === 'admin' ? 'ring-2 ring-[#93C5FD] ring-offset-1' : ''
-                    }`
-                  : activeTab === 'admin'
-                    ? 'border border-[#0E3A7E] bg-[#F1F5F9] text-[#0E3A7E]'
-                    : 'border border-[#CBD5E1] bg-white hover:border-[#94A3B8] text-[#475569] hover:text-[#101828]'
-              }`}
-              title={
-                isAdmin
-                  ? 'Buka Panel Admin (akun admin aktif)'
-                  : 'Panel Admin (memerlukan login akun admin)'
-              }
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+              title={theme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#CBD5E1] bg-white hover:border-[#0E3A7E] text-[#475569] hover:text-[#0E3A7E] transition-colors shrink-0"
             >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Admin Panel</span>
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
             </button>
 
             {isVerifiedSignedIn && user ? (
-              <button
-                type="button"
-                onClick={() => void signOutUser()}
-                title={`Keluar dari ${user.email ?? 'akun Google'}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:border-[#101828] text-xs sm:text-sm font-medium text-[#101828] transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
-              >
-                <span className="hidden sm:inline max-w-[110px] truncate">
-                  {user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Akun'}
-                </span>
-                <LogOut className="w-3.5 h-3.5 text-[#475569] shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Keluar</span>
-              </button>
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
+                    isAdmin
+                      ? `bg-[#1D4ED8] hover:bg-[#1E40AF] text-white ${
+                          activeTab === 'profil' || activeTab === 'admin'
+                            ? 'ring-2 ring-[#93C5FD] ring-offset-1'
+                            : ''
+                        }`
+                      : activeTab === 'profil'
+                        ? 'border border-[#0E3A7E] bg-[#F1F5F9] text-[#0E3A7E]'
+                        : 'border border-[#CBD5E1] bg-white hover:border-[#0E3A7E] text-[#101828]'
+                  }`}
+                >
+                  {user.photoURL && !headerAvatarFailed ? (
+                    <img
+                      src={user.photoURL}
+                      alt={userFirstName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeaderAvatarFailed(true)}
+                      className="w-6 h-6 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                        isAdmin ? 'bg-white text-[#1D4ED8]' : 'bg-[#0E3A7E] text-white'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {userInitial}
+                    </span>
+                  )}
+                  <span className="max-w-[100px] truncate">{userFirstName}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                      profileMenuOpen ? 'rotate-180' : ''
+                    } ${isAdmin ? 'text-[#DBEAFE]' : 'text-[#64748B]'}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Menu profil"
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-[#E2E8F0] shadow-lg py-2 z-50"
+                  >
+                    <div className="px-4 py-3 border-b border-[#E2E8F0]">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-[#101828] truncate">
+                          {user.displayName || userFirstName}
+                        </p>
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${
+                            isAdmin
+                              ? 'bg-[#1D4ED8] text-white'
+                              : 'bg-[#F1F5F9] text-[#475569]'
+                          }`}
+                        >
+                          {isAdmin ? 'Admin' : 'Pengguna'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#64748B] truncate mt-0.5">{user.email}</p>
+                    </div>
+
+                    <div className="p-1.5 space-y-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleOpenProfile}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ${
+                          activeTab === 'profil'
+                            ? 'bg-[#F1F5F9] text-[#0E3A7E]'
+                            : 'text-[#101828] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <UserIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Profil saya</span>
+                      </button>
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleOpenAdminPanel('audio')}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ${
+                            activeTab === 'admin'
+                              ? 'bg-[#1D4ED8] text-white'
+                              : 'bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]'
+                          }`}
+                        >
+                          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Admin Panel</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleToggleTheme}
+                        className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[#101828] hover:bg-[#F8FAFC] transition-colors text-left"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          {theme === 'dark' ? (
+                            <Sun className="w-4 h-4 shrink-0 text-[#0E3A7E]" aria-hidden="true" />
+                          ) : (
+                            <Moon className="w-4 h-4 shrink-0 text-[#475569]" aria-hidden="true" />
+                          )}
+                          <span>Tema gelap</span>
+                        </span>
+                        <span className="text-xs font-medium text-[#64748B]">
+                          {theme === 'dark' ? 'Aktif' : 'Mati'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="p-1.5 pt-1 border-t border-[#E2E8F0]">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleSignOut()}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-[#B43E28] hover:bg-[#FEF2F2] transition-colors text-left"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Keluar</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
@@ -605,11 +811,11 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab('qr')}
+                    onClick={() => setActiveTab('catatan')}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#101828] text-sm font-medium transition-colors min-h-[48px] whitespace-nowrap"
                   >
-                    <QrCode className="w-4 h-4" aria-hidden="true" />
-                    <span>Buka 5 QR cetak</span>
+                    <BookOpen className="w-4 h-4" aria-hidden="true" />
+                    <span>Buka catatan misteri</span>
                   </button>
                 </div>
 
@@ -950,8 +1156,38 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'qr' && (
-          <QrKitView stops={TOUR_STOPS} onSimulateScan={handleSimulateQrScan} />
+        {activeTab === 'profil' && (
+          <ProfilePanelView
+            stops={TOUR_STOPS}
+            isSignedIn={isVerifiedSignedIn}
+            isSigningIn={isSigningIn}
+            isAdmin={isAdmin}
+            adminSource={adminSource}
+            displayName={user?.displayName ?? null}
+            userEmail={user?.email ?? null}
+            photoURL={user?.photoURL ?? null}
+            userId={user?.uid ?? null}
+            unlockedStopIds={tourState.unlockedStopIds}
+            solvedStopIds={tourState.solvedStopIds}
+            activeStopId={tourState.activeStopId}
+            studentMode={tourState.studentMode}
+            startedAt={tourState.startedAt}
+            completedAt={tourState.completedAt}
+            feedbackEntries={displayedFeedbackEntries}
+            uploadedAudioCount={Object.keys(resolvedAudioMap).length}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSignIn={signInWithGoogle}
+            onSignOut={handleSignOut}
+            onToggleStudentMode={handleToggleStudentMode}
+            onSelectStop={handleSelectStop}
+            onOpenNotebook={() => {
+              setActiveTab('catatan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenAdminPanel={handleOpenAdminPanel}
+            onResetTour={handleResetTour}
+          />
         )}
 
         {activeTab === 'admin' && (
@@ -963,17 +1199,19 @@ export default function App() {
             canListAllFeedback={canListAllFeedback}
             adminSource={adminSource}
             userEmail={user?.email ?? null}
+            initialSection={adminInitialSection}
             localAudios={localAudios}
             cloudAudioConfigs={cloudAudioConfigs}
             feedbackEntries={displayedFeedbackEntries}
             onSignIn={signInWithGoogle}
-            onSignOut={signOutUser}
+            onSignOut={handleSignOut}
             onUploadLocalAudio={handleUploadLocalAudio}
             onDeleteLocalAudio={handleDeleteLocalAudio}
             onSaveCloudAudio={handleSaveCloudAudio}
             onDeleteCloudAudio={handleDeleteCloudAudio}
             onDeleteFeedback={handleDeleteFeedback}
             onSimulateScan={handleSimulateQrScan}
+            onBackToProfile={isVerifiedSignedIn ? handleOpenProfile : undefined}
           />
         )}
       </main>
@@ -988,10 +1226,10 @@ export default function App() {
           <div className="flex items-center gap-5">
             <button
               type="button"
-              onClick={() => setActiveTab('qr')}
+              onClick={() => setActiveTab('rute')}
               className="hover:text-[#101828] transition-colors"
             >
-              Cetak plakat QR
+              Peta rute
             </button>
             <button
               type="button"

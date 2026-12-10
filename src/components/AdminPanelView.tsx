@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
   Upload,
@@ -14,6 +14,7 @@ import {
   LogOut,
   Lock,
   Music,
+  User as UserIcon,
 } from 'lucide-react';
 import { TourStop } from '../data/tourData';
 import { QrKitView } from './QrKitView';
@@ -34,6 +35,8 @@ export interface LocalAudioMeta {
   objectUrl: string;
 }
 
+export type AdminSection = 'audio' | 'qr' | 'feedback';
+
 interface AdminPanelViewProps {
   stops: TourStop[];
   isSignedIn: boolean;
@@ -42,6 +45,7 @@ interface AdminPanelViewProps {
   canListAllFeedback: boolean;
   adminSource: AdminSource;
   userEmail: string | null;
+  initialSection?: AdminSection;
   localAudios: Partial<Record<TrackId, LocalAudioMeta>>;
   cloudAudioConfigs: Partial<Record<TrackId, StopAudioConfig>>;
   feedbackEntries: FeedbackEntry[];
@@ -53,9 +57,8 @@ interface AdminPanelViewProps {
   onDeleteCloudAudio: (trackId: TrackId) => Promise<void>;
   onDeleteFeedback: (feedbackId: string) => Promise<void>;
   onSimulateScan: (stopId: number) => void;
+  onBackToProfile?: () => void;
 }
-
-type AdminSection = 'audio' | 'qr' | 'feedback';
 
 interface TrackDescriptor {
   id: TrackId;
@@ -83,6 +86,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   canListAllFeedback,
   adminSource,
   userEmail,
+  initialSection = 'audio',
   localAudios,
   cloudAudioConfigs,
   feedbackEntries,
@@ -94,8 +98,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onDeleteCloudAudio,
   onDeleteFeedback,
   onSimulateScan,
+  onBackToProfile,
 }) => {
-  const [section, setSection] = useState<AdminSection>('audio');
+  const [section, setSection] = useState<AdminSection>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [urlDrafts, setUrlDrafts] = useState<Partial<Record<TrackId, string>>>({});
   const [nameDrafts, setNameDrafts] = useState<Partial<Record<TrackId, string>>>({});
   const [busyTrackId, setBusyTrackId] = useState<TrackId | null>(null);
@@ -343,17 +352,29 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="space-y-4">
               <p className="text-base text-[#475569] leading-relaxed">
                 Anda masuk sebagai <strong className="text-[#101828]">{userEmail}</strong>, namun
-                akun ini belum memiliki atribut admin di Firebase. Tombol Admin Panel di bagian atas
-                akan berubah menjadi biru saat Anda masuk memakai akun dengan atribut admin.
+                akun ini belum memiliki atribut admin di Firebase. Menu Admin Panel akan aktif di
+                dalam menu profil saat Anda masuk memakai akun dengan atribut admin.
               </p>
-              <button
-                type="button"
-                onClick={() => void onSignOut()}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border border-[#CBD5E1] hover:border-[#0E3A7E] text-sm font-medium text-[#101828] transition-colors min-h-[44px]"
-              >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                <span>Keluar dan ganti akun</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {onBackToProfile && (
+                  <button
+                    type="button"
+                    onClick={onBackToProfile}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0E3A7E] hover:bg-[#0A2C61] text-white text-sm font-medium transition-colors min-h-[44px]"
+                  >
+                    <UserIcon className="w-4 h-4" aria-hidden="true" />
+                    <span>Kembali ke Profil</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border border-[#CBD5E1] hover:border-[#0E3A7E] text-sm font-medium text-[#101828] transition-colors min-h-[44px]"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <span>Keluar dan ganti akun</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -383,19 +404,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   return (
     <section className="space-y-10">
       {/* Blue Admin Header Band */}
-      <div className="rounded-2xl bg-[#0E3A7E] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 no-print">
+      <div className="cobalt-stage rounded-2xl bg-[#0E3A7E] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 no-print">
         <div className="space-y-2 max-w-[62ch]">
-          <div className="inline-flex items-center gap-2 text-sm font-medium text-[#BFDBFE]">
-            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>
-              Masuk sebagai admin ({userEmail}
-              {adminSource === 'owner'
-                ? ', pemilik proyek'
-                : adminSource === 'claim'
-                  ? ', klaim admin'
-                  : ', peran Firestore'}
-              )
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 text-sm font-medium text-[#BFDBFE]">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>
+                Masuk sebagai admin ({userEmail}
+                {adminSource === 'owner'
+                  ? ', pemilik proyek'
+                  : adminSource === 'claim'
+                    ? ', klaim admin'
+                    : ', peran Firestore'}
+                )
+              </span>
+            </div>
+            {onBackToProfile && (
+              <button
+                type="button"
+                onClick={onBackToProfile}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-xs font-medium text-white transition-colors"
+              >
+                <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Kembali ke Profil</span>
+              </button>
+            )}
           </div>
           <h1 className="text-3xl sm:text-4xl font-semibold text-white">Panel Admin</h1>
           <p className="text-sm sm:text-base text-[#DBEAFE] leading-relaxed">

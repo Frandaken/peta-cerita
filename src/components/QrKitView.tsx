@@ -107,7 +107,7 @@ export const QrKitView: React.FC<QrKitViewProps> = ({ stops, onSimulateScan }) =
                 <p className="text-sm text-[#475569] mt-0.5">{stop.chapterTitle}</p>
 
                 <div className="my-5 p-4 rounded-xl bg-[#F1F5F9] flex flex-col items-center">
-                  <div className="p-2 bg-white rounded-lg">
+                  <div className="qr-surface p-2 bg-white rounded-lg">
                     <QrSvg value={url} size={172} />
                   </div>
                   <p className="text-xs text-[#475569] mt-3 text-center">
